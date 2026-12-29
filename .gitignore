@@ -1,12 +1,29 @@
+# Local SDK path & Gradle caches (Android Studio generates local.properties)
+local.properties
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Android Studio / IntelliJ transient files
+*.iml
+.idea/
+.DS_Store
+
 # Publisher credentials - NEVER commit
 credentials/
-# Build outputs
-app/build/
+
+# Signing & APK outputs
 app/*.apk
+app/*.aab
 app/*.idsig
 *.keystore
 *.jks
-# Reproducible via tools/fetch_deps.py
-app/libs/
-# Local notes
+
+# Local notes & logs
 *.log
+
+# Keep Gradle wrapper jar tracked so Android Studio works out of the box
+!gradle/wrapper/gradle-wrapper.jar

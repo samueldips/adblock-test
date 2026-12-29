@@ -1,52 +1,62 @@
-# AdBlock Test: Ad Blocker Check
+# AdBlock Test: Ad Blocker Check (v2.0)
 
-Android app that tests whether the user's ad blocker works by attempting test-ad
-loads through real ad-network SDKs.
+Android app that tests whether your ad blocker (Private DNS, VPN firewall, hosts file, or network sinkhole like Pi-hole / AdGuard Home) actually blocks in-app mobile ads by attempting real test-ad loads across **7 major Android ad-network SDKs**.
 
-- Play title: **AdBlock Test: Ad Blocker Check**
-- Package: `com.dips.adblocktest`
-- Company: `boofus productions`
+- **Play title:** AdBlock Test: Ad Blocker Check
+- **Package:** `com.dips.adblocktest`
+- **Publisher:** `boofus productions`
+- **Stack:** Kotlin, Jetpack Compose (Material 3), Coroutines + `StateFlow`, Gradle Version Catalog (`libs.versions.toml`)
 
-## Import into Android Studio
+## Build & Run in Android Studio
 
-1. Clone or download this repo.
-2. Open Android Studio → **Open** → select the repo root folder.
-3. Let Gradle sync (requires internet for dependencies).
-4. Run on a device or emulator.
+1. Open **Android Studio** (Ladybug / Meerkat or newer, with bundled JDK 17+).
+2. Click **Open** and select this repository's root folder.
+3. Wait for Gradle Sync to finish (uses the included Gradle 8.13 wrapper — `./gradlew`).
+4. Select a connected Android device or emulator (API 24+) and click **Run**.
 
-**Note:** The `credentials/` folder is NOT in git (see `.gitignore`). Publisher IDs
-are already in `app/src/com/dips/adblocktest/TestConfig.java` (these are public
-publisher identifiers, not secrets). All placements use test mode.
-
-## Manual build (no Gradle)
-
-If Gradle is unavailable, use the manual pipeline:
+Command-line builds work out of the box with the included wrapper:
 
 ```bash
-bash app/build.sh
+./gradlew assembleDebug
 ```
 
-This uses `app/tools/fetch_deps.py` to download AARs from Maven Central,
-then compiles with `javac` → `aapt2` → `d8` → `zipalign` → `apksigner`.
-Requires the Android SDK (see `~/workspace/android-toolchain/ENV.sh`).
+## Integrated Ad Networks & Test Identifiers
 
-## Ad networks
+All publisher IDs and test placements are configured in [`AdIds.kt`](app/src/main/java/com/dips/adblocktest/config/AdIds.kt) and [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml). Every network runs strictly in test mode / test placements — no live production ads are ever requested.
 
-| Network | SDK | Test mode |
-|---------|-----|-----------|
-| AdMob | play-services-ads 25.5.0 | Demo ad units |
-| Unity Ads | unity-ads 4.21.0 | `testMode=true` |
-| ironSource LevelPlay | mediationsdk 9.2.0 | — |
-| InMobi | inmobi-ads 10.1.4 | Global test mode |
-| Chartboost | chartboost-sdk 9.2.1 | Developer mode |
-| Start.io | inapp-sdk 5.3.2 | `setTestAdsEnabled(true)` |
-| Liftoff (Vungle) | vungle-ads 7.7.9 | App-level test mode |
+| Network | Artifact | Formats | Test Mode / Fallback |
+|---------|----------|---------|----------------------|
+| **AdMob** | `com.google.android.gms:play-services-ads:25.5.0` | Banner, Interstitial, Rewarded | Account units with automatic Google demo unit fallback |
+| **Unity Ads** | `com.unity3d.ads:unity-ads:4.21.0` | Banner, Interstitial, Rewarded | `testMode = true` + default placement fallback |
+| **ironSource (LevelPlay)** | `com.ironsource.sdk:mediationsdk:9.2.0` | Banner, Interstitial, Rewarded | LevelPlay test ad units |
+| **InMobi** | `com.inmobi.monetization:inmobi-ads:10.1.4` | Banner, Interstitial, Rewarded | Account test placements |
+| **Chartboost** | `com.chartboost:chartboost-sdk:9.2.1` | Banner, Interstitial, Rewarded | Dashboard Test Mode (`Default` location) |
+| **Start.io** | `com.startapp:inapp-sdk:5.3.1` | Banner, Interstitial, Rewarded | `setTestAdsEnabled(true)` (return ads disabled) |
+| **Liftoff (Vungle)** | `com.vungle:vungle-ads:7.7.9` | Banner, Interstitial, Rewarded | Dashboard Test Mode placements |
 
-## Project structure
+## What Changed in v2.0
 
-- `app/src/` — Java sources (no Kotlin)
-- `app/res/` — Android resources
-- `app/AndroidManifest.xml` — Manifest with SDK providers/activities
-- `app/build.gradle` — Gradle module config
-- `app/build.sh` — Manual build script (Gradle alternative)
-- `app/tools/fetch_deps.py` — Maven dependency resolver
+- **Parallel Multi-Network Engine:** Probes all 7 networks concurrently in isolated coroutines with dedicated off-screen `320×50` banner slots (`BannerSlotHost`), reducing blocked-network audit times by up to **7×** while eliminating banner view collisions. Sequential mode remains available in Settings.
+- **Lazy SDK Startup & Non-Blocking I/O:** No ad SDK initializes at app launch; disk persistence (`HistoryStore`) and diagnostic logging (`DebugLog`) run strictly off the main thread.
+- **Jetpack Compose Material 3 UI:** Edge-to-edge dark/light/system themes, adaptive phone (`NavigationBar`) and tablet/landscape (`NavigationRail` + two-pane dashboard) layouts, animated circular protection score gauge, live per-format cell progress, modal network detail sheets, single-network re-testing, and on-demand loaded ad previews.
+- **Network Environment Telemetry:** Automatically detects active transport (Wi-Fi / Cellular), active VPN tunnels, and Android Private DNS mode/hostname alongside a `generate_204` pre-flight check.
+- **Audit History & Export:** Stores up to 30 past runs (migrating legacy v1 results automatically) with plain-text sharing and JSON export, plus an in-app searchable debug log viewer.
+
+## Project Layout
+
+```text
+app/src/main/
+├── AndroidManifest.xml
+├── java/com/dips/adblocktest/
+│   ├── AdBlockTestApp.kt            # Lazy app container
+│   ├── config/AdIds.kt              # All 7 ad-network App IDs & placement IDs
+│   ├── model/                       # AdFormat, ProbeStatus, ProbeResult, Verdict, RunReport
+│   ├── data/                        # Prefs (v1-compatible keys) & HistoryStore
+│   ├── net/NetworkInspector.kt      # Connectivity, VPN, and Private DNS detection
+│   ├── probe/                       # AuditEngine, AdProbe, BannerSlotHost, FailureClassifier
+│   │   └── providers/               # AdMob, Unity, IronSource, InMobi, Chartboost, StartIo, Liftoff
+│   ├── play/PlayHelpers.kt          # Play In-App Updates & Play In-App Review
+│   ├── diag/                        # Async DebugLog, CrashCatcherProvider, CrashActivity
+│   └── ui/                          # Compose theme, AuditViewModel, MainActivity, 4 screens
+└── res/
+```
