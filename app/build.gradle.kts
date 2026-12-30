@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "com.dips.adblocktest"
-    compileSdk = 36
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.dips.adblocktest"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 35
         versionCode = 15
         versionName = "2.0"
     }
@@ -30,6 +30,12 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    java {
+        toolchain {
+            languageVersion.set(JavaLanguageVersion.of(21))
+        }
     }
 
     buildFeatures {
